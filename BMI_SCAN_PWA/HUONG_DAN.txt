@@ -1,0 +1,32 @@
+BMI SCAN – Soi bản giấy, tự nhập Excel, tính BMI tức thì
+Phòng khám Đa khoa Hải Phòng · Tác giả: Vũ Thiên Ngoạn – ĐT 0968834366
+
+A. ĐƯA LÊN MẠNG (bắt buộc https để mở camera)
+- Netlify: máy tính mở https://app.netlify.com/drop , kéo cả thư mục BMI_SCAN_PWA vào.
+- Hoặc GitHub Pages: tải các file lên repo > Settings > Pages > main / root.
+
+B. CÀI LÊN ĐIỆN THOẠI
+- Android Chrome: mở địa chỉ > ⋮ > Cài đặt ứng dụng.
+- iPhone Safari: Chia sẻ > Thêm vào MH chính.
+- Lần đầu cần mạng để tải bộ đọc chữ tiếng Việt (vài MB); sau đó dùng được khi mất mạng.
+
+C. CÁCH QUÉT NHANH
+1. Bấm "Bắt đầu quét", cho phép camera.
+2. Chế độ "Từng dòng" (nhanh nhất): đặt 1 dòng có Họ tên – Năm sinh – Chiều cao – Cân nặng vào khung trắng,
+   máy kêu "bíp" + rung là đã nhập, kéo xuống dòng tiếp theo. Khung chuyển xanh lá khi nhận được.
+   Chế độ "Cả trang": đọc nhiều dòng một lúc, chậm hơn.
+3. Giữ máy song song với giấy, cách 15–25 cm, đủ sáng (có nút Đèn nếu máy hỗ trợ).
+4. Mỗi dòng phải đọc ra cùng một số đo 2 lần mới ghi (dòng rất rõ thì ghi ngay) để tránh nhập sai.
+5. Ô VÀNG = chữ mờ, độ tin cậy thấp, hoặc số bất thường (cao ngoài 120–210 cm, nặng ngoài 25–180 kg,
+   BMI < 13 hoặc > 50). Bấm "Đến ô vàng tiếp theo" để sửa lần lượt; sửa xong ô tự hết vàng.
+6. Có thể ghi mã nhập nhanh như file Excel cũ: 15951 = 159 cm, 51 kg.
+
+D. EXCEL
+- "Xuất Excel": tạo file .xlsx mới (STT, Họ tên, Năm sinh, Cao, Nặng, BMI, Phân loại).
+  Cột BMI và Phân loại là công thức – sửa số trong Excel sẽ tự tính lại. Ô vàng giữ màu vàng.
+- "Chọn file Excel có sẵn (.xlsx)": app tìm dòng tiêu đề có Họ tên + Chiều cao/Cân nặng,
+  điền vào đúng người trùng tên, người chưa có thì thêm xuống cuối. File .xlsm (có macro) hãy lưu thành .xlsx trước.
+
+E. GIỚI HẠN
+- Bộ đọc chữ trên máy đọc tốt chữ IN; chữ VIẾT TAY sẽ nhiều ô vàng hoặc đọc sai.
+  Với chữ viết tay, dùng nút "Đọc bằng AI" trong bản mở trong Claude.
