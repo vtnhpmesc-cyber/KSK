@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BMI SCAN – Quét phiếu ra Excel</title>
-<meta name="claude:search" content="Ứng dụng điện thoại quét bản giấy danh sách khám bằng camera liên tục, tự đọc họ tên, năm sinh, chiều cao, cân nặng, tính BMI tức thì và nhập vào bảng Excel. Ô đọc chưa chắc được bôi vàng để sửa, xuất file xlsx giữ màu vàng hoặc ghi vào file Excel có sẵn. Giống máy quét OCR tài liệu kết hợp máy tính BMI.">
+<meta name="claude:search" content="Ứng dụng điện thoại quét bản giấy danh sách khám bằng camera liên tục, tự đọc họ tên, năm sinh, chiều cao, cân nặng, tính BMI tức thì và nhập vào bảng Excel. Có ô nhập nhanh chiều cao cân nặng viết liền bằng bàn phím hoặc giọng nói. Ô đọc chưa chắc được bôi vàng để sửa, xuất file xlsx giữ màu vàng hoặc ghi vào file Excel có sẵn. Giống máy quét OCR tài liệu kết hợp máy tính BMI.">
 <meta name="theme-color" content="#0b5fb0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -67,6 +67,37 @@ button,input,select{font:inherit;color:inherit}
 .seg button{min-height:46px;border:0;background:transparent;padding:0 12px;font-weight:700;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--pri);color:#fff}
 </style>
+
+<style>
+.qk{margin-top:10px;background:var(--card);border:2px solid var(--pri);border-radius:16px;padding:12px}
+.qk h2{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
+#qk{width:100%;min-height:62px;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:0 14px;font-size:30px;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#qk:focus{border-color:var(--pri);outline:none}
+.ib{min-height:62px;border-radius:14px;border:0;font-size:24px;cursor:pointer;display:grid;place-items:center}
+#qMic{background:var(--pri);color:#fff}#qMic.rec{background:var(--red);animation:pulse 1.1s infinite}
+#qClr{background:var(--pri2);color:var(--ink);font-weight:800}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(215,38,46,.25)}}
+.qres{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;margin-top:10px;min-height:76px}
+.qres .b{grid-row:1/3;font-size:clamp(48px,15vw,64px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.qres .c{justify-self:start;padding:3px 12px;border-radius:99px;color:#fff;font-weight:800;background:#8a99ad}
+.qres .d{font-size:15px;color:var(--mut)}
+.qsave{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.qsave input{min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.qwait{font-size:14px;color:var(--mut);min-height:1.3em;margin-top:4px}
+</style>
+<section class="qk" aria-label="Nhập nhanh một ô">
+  <h2>Nhập nhanh 1 ô <span class="mut">cao + nặng liền nhau, vd 16560 = 165 cm, 60 kg</span></h2>
+  <div class="qrow">
+    <input id="qk" inputmode="numeric" autocomplete="off" placeholder="16560" aria-label="Chiều cao và cân nặng viết liền">
+    <button class="ib" id="qMic" aria-label="Nói chiều cao cân nặng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="ib" id="qClr" aria-label="Xóa ô vừa nhập">✕</button>
+  </div>
+  <div class="qwait" id="qWait">Gõ hoặc bấm micro đọc “mười sáu năm sáu mươi” / “một sáu năm sáu không” – 1 giây sau ra BMI.</div>
+  <div class="qres" aria-live="polite"><div class="b" id="qB">--.-</div><span class="c" id="qC">Chờ nhập</span><div class="d" id="qD">Chưa có số đo</div></div>
+  <div class="qsave"><input id="qName" placeholder="Họ tên (không bắt buộc)" autocomplete="off"><button class="btn p" id="qSave">Lưu vào bảng</button></div>
+</section>
+
 <section>
   <div class="cam" id="cam">
     <video id="vid" playsinline muted></video>
@@ -376,6 +407,76 @@ $('file').onchange=async e=>{
   }catch(er){st('Không tải được bộ đọc chữ (cần mạng lần đầu).');say('Không đọc được ảnh lúc này.',true)}
 };
 
+
+/* ===== Nhập nhanh 1 ô (gõ hoặc nói) ===== */
+const DG={khong:0,mot:1,hai:2,ba:3,bon:4,tu:4,nam:5,lam:5,nham:5,sau:6,bay:7,tam:8,chin:9};
+function wordsToNum(src){
+  const tk=strip(src).replace(/(\d),(\d)/g,'$1.$2').split(/[\s,]+/).filter(Boolean);const out=[];let g=null;
+  const val=x=>x.K+x.H+x.T+(x.p??0)+((x.H&&!x.T&&x.p!=null&&!x.l&&x.p<10)?x.p*9:0);
+  const flush=()=>{if(g){out.push(String(val(g)));g=null}};
+  for(const t of tk){
+    const isD=t in DG,isT=t==='muoi'||t==='chuc',isH=t==='tram',isK=t==='nghin'||t==='ngan',isL=t==='linh'||t==='le';
+    if(isD||isT||isH||isK||(isL&&g)){g=g||{K:0,H:0,T:0,p:null,l:false};
+      if(isD){const d=DG[t];if(g.p==null)g.p=d;else if(g.H&&!g.T&&!g.l){g.T=g.p*10;g.p=d}else if(!g.H&&!g.T&&!g.K)g.p=g.p*10+d;else{flush();g={K:0,H:0,T:0,p:d,l:false}}}
+      else if(isT){g.T=(g.p??1)*10;g.p=null}else if(isH){g.H=(g.p??1)*100;g.p=null}
+      else if(isK){g={K:val(g)*1000||1000,H:0,T:0,p:null,l:false}}else g.l=true;
+    }else{flush();out.push(t)}
+  }
+  flush();return out.join(' ');
+}
+function parseQuick(raw){
+  let t=String(raw||'').trim();if(!t)return null;
+  if(/^[\d\s.,]+$/.test(t)){const d=t.replace(/\D/g,'');const q=quick(d);return q?{...q,src:d}:null}
+  const kk=x=>x.replace(/(\d+)\s*(nghin|ngan)\s*(\d{1,3})\b/g,(m,a,u,b)=>String(+a*1000+ +b));let s=kk(wordsToNum(kk(strip(t))));
+  if(/^[\d\s.,]+$/.test(s)){const d=s.replace(/\D/g,'');const q=quick(d);return q?{...q,src:d}:null}
+  s=s.replace(/(\d+)\s*(phay|cham)\s*(\d+)/g,'$1.$3').replace(/\b(\d)\s*(m|met)\s*(\d{1,2})\b/g,(m,a,u,b)=>String(+a*100+(b.length===1?+b*10:+b)));
+  let h=null,w=null;const mh=s.match(/cao\D{0,10}?(\d+(?:\.\d+)?)/),mw=s.match(/(?:nang|can)\D{0,10}?(\d+(?:\.\d+)?)/);
+  if(mh)h=+mh[1];if(mw)w=+mw[1];
+  const nums=(s.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+  if(h==null&&w==null&&nums.length===1){const q=quick(String(nums[0]));return q?{...q,src:String(nums[0])}:null}
+  if(h==null&&nums.length>=2)h=nums[0];if(w==null&&nums.length>=2)w=nums[1];
+  if(h!=null&&h<3)h=Math.round(h*100);
+  return h!=null&&w!=null?{h,w}:null;
+}
+let qTimer=null,qCur=null;
+function qShow(){
+  const r=parseQuick($('qk').value);qCur=null;
+  if(!$('qk').value.trim()){$('qB').textContent='--.-';$('qC').textContent='Chờ nhập';$('qC').style.background='#8a99ad';$('qD').textContent='Chưa có số đo';$('qWait').textContent='';return}
+  if(!r||!(r.h>=50&&r.h<=250&&r.w>=10&&r.w<=350)){$('qB').textContent='--.-';$('qC').textContent='Chưa hiểu';$('qC').style.background='#c99a00';$('qD').textContent='Nhập dạng 16560 (cao 165, nặng 60) hoặc nói lại';$('qWait').textContent='';return}
+  const row={h:String(r.h),w:String(r.w)},b=bmiOf(row),c=cls(b);qCur=row;
+  $('qB').textContent=b.toFixed(1);$('qC').textContent=c[1];$('qC').style.background=c[2];
+  $('qD').textContent=`Cao ${r.h} cm · Nặng ${r.w} kg`;$('qWait').textContent='Enter hoặc “Lưu vào bảng” để ghi; ✕ để xóa nhập lại.';
+  showHud({name:$('qName').value.trim()||'Nhập nhanh',h:row.h,w:row.w});
+}
+function qSchedule(){clearTimeout(qTimer);if($('qk').value.trim()){$('qWait').textContent='Đang tính…'}qTimer=setTimeout(qShow,1000)}
+function qClear(){clearTimeout(qTimer);$('qk').value='';$('qName').value='';qShow();$('qWait').textContent='Đã xóa – nhập người tiếp theo.';$('qk').focus()}
+function qSave(){clearTimeout(qTimer);qShow();if(!qCur){say('Chưa có số đo hợp lệ để lưu.',true);return}
+  const r={stt:'',name:$('qName').value.trim(),yr:'',h:qCur.h,w:qCur.w,warn:{}};if(!r.name)r.warn.name=1;
+  rows.push({...r,stt:String(rows.length+1)});fresh=rows.length-1;persist();render();beep();
+  $('qk').value='';$('qName').value='';$('qWait').textContent=`Đã lưu dòng ${rows.length}: BMI ${bmiOf(r).toFixed(1)}. Nhập người tiếp theo.`;$('qk').focus()}
+$('qk').addEventListener('input',qSchedule);
+$('qk').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qSave()}});
+$('qName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qSave()}});
+$('qClr').onclick=qClear;$('qSave').onclick=qSave;
+let dict=null,qListening=false,qFinal='';
+function qMicState(on){qListening=on;$('qMic').classList.toggle('rec',on);$('qMic').setAttribute('aria-label',on?'Đang nghe – bấm để dừng':'Nói chiều cao cân nặng')}
+function qHeard(t,fin){$('qk').value=t;if(fin)qSchedule()}
+$('qMic').onclick=()=>{
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  if(dict){
+    if(qListening){dict.stop().catch(()=>{}).finally(()=>qMicState(false));return}
+    qFinal='';$('qk').value='';
+    dict.start().catch(e=>{qMicState(false);$('qWait').textContent=e&&e.code==='not_granted'?'Chưa cho phép micro – hãy gõ số vào ô.':'Không bật được micro – hãy gõ hoặc dùng micro bàn phím.'});
+    qMicState(true);$('qWait').textContent='Đang nghe… đọc vd “mười sáu năm sáu mươi”';return;
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){try{const r=new SR();r.lang='vi-VN';r.interimResults=true;r.maxAlternatives=1;
+    r.onresult=e=>{const res=[...e.results];qHeard(res.map(x=>x[0].transcript).join(' ').trim(),res.at(-1).isFinal)};
+    r.onend=()=>{qMicState(false);qSchedule()};r.onerror=()=>{qMicState(false);$('qWait').textContent='Trình duyệt chặn micro – bấm micro trên bàn phím điện thoại để đọc vào ô.'};
+    r.start();qMicState(true);$('qWait').textContent='Đang nghe…';return}catch(e){}}
+  $('qk').focus();$('qWait').textContent='Bấm biểu tượng micro trên bàn phím điện thoại rồi đọc số vào ô.';
+};
+
 /* ===== Excel ===== */
 let xBuf=null,xName='';
 async function ensureXL(){if(!window.ExcelJS)await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');return window.ExcelJS}
@@ -445,6 +546,11 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(lo
 if(window.claude&&claude.use){
   claude.use('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(l&&l.images){sample=s;$('aiBtn').classList.remove('hide')}}catch(e){}}).catch(()=>{});
   claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
+  claude.use('dictation').then(d=>{if(!d)return;dict=d;
+    d.onPartial(({text})=>qHeard((qFinal+' '+text).trim(),false));
+    d.onFinal(({text})=>{qFinal=(qFinal+' '+text).trim();qHeard(qFinal,true)});
+    d.onState(({state})=>{if(state==='idle'&&qListening){qMicState(false);qSchedule()}});
+  }).catch(()=>{});
 }
 }
 </script>

@@ -10,6 +10,13 @@ B. CÀI LÊN ĐIỆN THOẠI
 - iPhone Safari: Chia sẻ > Thêm vào MH chính.
 - Lần đầu cần mạng để tải bộ đọc chữ tiếng Việt (vài MB); sau đó dùng được khi mất mạng.
 
+C0. NHẬP NHANH 1 Ô (ở đầu màn hình)
+- Gõ chiều cao + cân nặng liền nhau: 16560 = 165 cm, 60 kg (giống file Excel BMI_PRO). 1 giây sau tự ra BMI.
+- Hoặc bấm nút micro rồi đọc: "mười sáu nghìn năm trăm sáu mươi", "một sáu năm sáu không",
+  hoặc "cao 165 nặng 60". Đọc xong 1 giây tự ra BMI.
+  Android Chrome: micro chạy trực tiếp. iPhone: bấm micro trên bàn phím để đọc vào ô.
+- Enter hoặc "Lưu vào bảng" để ghi vào bảng Excel (có thể gõ họ tên trước). Nút ✕ xóa ô vừa nhập để nhập người tiếp.
+
 C. CÁCH QUÉT NHANH
 1. Bấm "Bắt đầu quét", cho phép camera.
 2. Chế độ "Từng dòng" (nhanh nhất): đặt 1 dòng có Họ tên – Năm sinh – Chiều cao – Cân nặng vào khung trắng,
